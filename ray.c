@@ -2,13 +2,30 @@
 #include <stdio.h>
 #include <math.h>
 
-
 #define WHITE 0xffffffff
 #define BLACK 0x00000000
 
-
 #define WIDTH 1200
 #define HEIGHT 800
+
+#define POV 80
+
+int map[5][5] = {
+    {0, 0, 0, 1, 0},
+    {0, 1, 1, 1, 1},
+    {0, 0, 0, 1, 0},
+    {0, 1, 0, 1, 0},
+    {0, 0, 0, 1, 0},
+};
+
+
+typedef struct {
+    float x, y, angle;
+} Player;
+
+
+Player player = {0, 0, 45};
+
 int main() {
 
     SDL_Init(SDL_INIT_VIDEO);
@@ -23,6 +40,7 @@ int main() {
             switch (event.type){
                 case SDL_EVENT_QUIT:
                     running = 0;
+                    break;
             }
         }
 
