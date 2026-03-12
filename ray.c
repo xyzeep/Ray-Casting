@@ -10,9 +10,10 @@
 #define WIDTH 1200
 #define HEIGHT 800
 
-#define MAP_ROWS 5
-#define MAP_COLS 5
-#define CELL_SIZE 50
+#define MAP_ROWS 24
+#define MAP_COLS 24
+#define CELL_SIZE 30
+#define RAYS_COLOR 0xff13f4cb
 
 #define DEG2RAD M_PI/180.0
 
@@ -26,11 +27,30 @@
 
 
 int map[MAP_ROWS][MAP_COLS] = {
-    {0, 0, 0, 1, 0},
-    {0, 0, 1, 1, 0},
-    {1, 0, 0, 1, 1},
-    {1, 0, 0, 0, 1},
-    {1, 1, 1, 0, 1},
+  {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
+  {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,0,0,0,0,0,2,2,2,2,2,0,0,0,0,3,0,3,0,3,0,0,0,1},
+  {1,0,0,0,0,0,2,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,0,0,0,0,0,2,0,0,0,2,0,0,0,0,3,0,0,0,3,0,0,0,1},
+  {1,0,0,0,0,0,2,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,0,0,0,0,0,2,2,0,2,2,0,0,0,0,3,0,3,0,3,0,0,0,1},
+  {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,4,0,4,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,4,0,0,0,0,5,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,4,0,4,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,4,0,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+  {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}
 };
 
 
@@ -44,7 +64,7 @@ void DrawScene(SDL_Surface* surface){
     for(int i = 0; i < MAP_COLS; i++) {
         for(int j = 0; j < MAP_ROWS; j++){
             SDL_Rect cell = {i * CELL_SIZE + 5, j * CELL_SIZE + 5, CELL_SIZE - 5, CELL_SIZE - 5};
-            if (map[j][i] == 1) {
+            if (map[j][i] != 0) {
                 SDL_FillSurfaceRect(surface, &cell, RED);
             }
             else {
@@ -55,8 +75,8 @@ void DrawScene(SDL_Surface* surface){
 }
 
 void DrawPlayer(SDL_Surface* surface, Player player) {
-    SDL_Rect player_rect = {player.x, player.y, 30, 30};
-    SDL_FillSurfaceRect(surface, &player_rect, PLAYER_COLOR);
+    SDL_Rect player_rect = {player.x, player.y, 10, 10};
+    SDL_FillSurfaceRect(surface, &player_rect, GREEN);
 }
 
 
@@ -75,7 +95,7 @@ double GetWallDistance(Player player, double angle, SDL_Surface* surface) {
         if (ray_x > SCENE_WIDTH || ray_y > SCENE_HEIGHT){
             return -1;
         }
-        printf("ray_x and ray_y: %f, %f\n", ray_x, ray_y);
+        //printf("ray_x and ray_y: %f, %f\n", ray_x, ray_y);
 
         // ##########################################
         // check which cell is the ray in right now
@@ -83,9 +103,9 @@ double GetWallDistance(Player player, double angle, SDL_Surface* surface) {
         cell_y = ray_y / CELL_SIZE;
         // ##########################################
 
-        printf("CellX and CellY: %i, %i\n", cell_x, cell_y);
+        //printf("CellX and CellY: %i, %i\n", cell_x, cell_y);
 
-        if (map[cell_y][cell_x] == 1) {
+        if (map[cell_y][cell_x] != 0) {
             wall_detected = true;
             return sqrt(pow(ray_x - player.x, 2) + pow(ray_y - player.y, 2));
         }
@@ -94,7 +114,7 @@ double GetWallDistance(Player player, double angle, SDL_Surface* surface) {
             ray_y += sin(angle) * RAY_STEP;
         }
 
-        SDL_Rect ray_point = {ray_x, ray_y, 5, 5};
+        SDL_Rect ray_point = {ray_x, ray_y, 5, 2};
         SDL_FillSurfaceRect(surface, &ray_point, GREEN);
 
     }
@@ -103,11 +123,34 @@ double GetWallDistance(Player player, double angle, SDL_Surface* surface) {
     return -1;
 }
 
+void DrawLine(SDL_Surface* surface, double x, double height) {
+    SDL_Rect line = {x, HEIGHT/2 - height/2, 20, height};
+    SDL_FillSurfaceRect(surface, &line, GREEN);
+}
+
+void DrawFOV(SDL_Surface* surface, Player player){
+    
+    double angle = player.angle;
+
+    // for each angle on the field of view
+    for(double i = angle - POV/2; i < angle + POV/2; i++){
+        double distance = GetWallDistance(player, i, surface);
+
+        if (distance > 0){
+            printf("for angle %f, distance: %f\n", i, distance);
+            double half_len = distance;
+            double x = angle - POV/2;
+            // printf("half_len: %f\n", half_len);
+            DrawLine(surface, x, half_len);
+        }
+
+    }
+}
 
 
 Player player;
 
-Player player = {0, 0, 45};
+Player player = {500, 600, -90};
 int main() {
 
     SDL_Init(SDL_INIT_VIDEO);
@@ -130,12 +173,14 @@ int main() {
         SDL_Rect rect = {0, 0, WIDTH, HEIGHT};
         SDL_FillSurfaceRect(surface, &rect, BLACK);
         
-        printf("SCENE: %ix%i\n", SCENE_WIDTH, SCENE_HEIGHT);
+        // printf("SCENE: %ix%i\n", SCENE_WIDTH, SCENE_HEIGHT);
 
         DrawScene(surface);
-        // DrawPlayer(surface, player);
-        double distance = GetWallDistance(player, player.angle, surface);
-        printf("DISTANCE: %f\n", distance);
+        DrawPlayer(surface, player);
+        //double distance = GetWallDistance(player, player.angle, surface);
+        //printf("DISTANCE: %f\n", distance);
+        
+        DrawFOV(surface, player);
 
         SDL_UpdateWindowSurface(window);
         SDL_Delay(100);
