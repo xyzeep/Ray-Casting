@@ -6,13 +6,15 @@
 #define WHITE 0xffffffff
 #define BLACK 0x00000000
 #define GREEN 0xff00ff00
+#define BLUE 0xff0000ff
+#define YELLOW 0xffffff00
 #define PLAYER_COLOR 0xff00ff00
 #define WIDTH 1200
 #define HEIGHT 800
 
 #define MAP_ROWS 24
 #define MAP_COLS 24
-#define CELL_SIZE 30
+#define CELL_SIZE 50
 #define RAYS_COLOR 0xff13f4cb
 
 #define DEG2RAD M_PI/180.0
@@ -58,7 +60,7 @@ typedef struct {
     float x, y, angle;
 } Player;
 
-
+uint32_t wall_color;
 
 void DrawScene(SDL_Surface* surface){
     for(int i = 0; i < MAP_COLS; i++) {
@@ -107,6 +109,14 @@ double GetWallDistance(Player player, double angle, SDL_Surface* surface) {
 
         if (map[cell_y][cell_x] != 0) {
             wall_detected = true;
+
+        switch(map[cell_x][cell_y]) {
+            case 1:  wall_color = RED;  break; //red
+            case 2:  wall_color = GREEN;  break; //green
+            case 3:  wall_color = BLUE;   break; //blue
+            case 4:  wall_color = WHITE;  break; //white
+            default: wall_color = YELLOW; break; //yellow
+      }
             return sqrt(pow(ray_x - player.x, 2) + pow(ray_y - player.y, 2));
         }
         else {
@@ -124,8 +134,8 @@ double GetWallDistance(Player player, double angle, SDL_Surface* surface) {
 }
 
 void DrawLine(SDL_Surface* surface, double x, double height) {
-    SDL_Rect line = {x, HEIGHT/2 - height/2, 20, height};
-    SDL_FillSurfaceRect(surface, &line, GREEN);
+    SDL_Rect line = {x, HEIGHT/2 - height/2, 10, height};
+    SDL_FillSurfaceRect(surface, &line, wall_color);
 }
 
 void DrawFOV(SDL_Surface* surface, Player player){
@@ -137,10 +147,10 @@ void DrawFOV(SDL_Surface* surface, Player player){
         double distance = GetWallDistance(player, i, surface);
 
         if (distance > 0){
-            printf("for angle %f, distance: %f\n", i, distance);
-            double half_len = distance;
-            double x = angle - POV/2;
-            // printf("half_len: %f\n", half_len);
+            //printf("for angle %f, distance: %f\n", i, distance);
+            double half_len = 50000/distance;
+            double x = WIDTH/2 - (angle - i) * 12;
+
             DrawLine(surface, x, half_len);
         }
 
@@ -150,7 +160,7 @@ void DrawFOV(SDL_Surface* surface, Player player){
 
 Player player;
 
-Player player = {500, 600, -90};
+Player player = {500, 600, 0};
 int main() {
 
     SDL_Init(SDL_INIT_VIDEO);
@@ -166,6 +176,23 @@ int main() {
                 case SDL_EVENT_QUIT:
                     running = 0;
                     break;
+                case SDL_EVENT_KEY_DOWN:
+                    switch (event.key.key){
+                        case SDLK_W:
+                            printf("playerX and playerY: %f, %f\n", player.x, player.y);
+                            printf("angle: %f\n", player.angle);
+                            player.x += sin(player.angle) * 10;
+                            //player.y -= sin(-player.angle) * 10;
+                            break;
+                        case SDLK_S:
+                            break;
+                        case SDLK_A:
+                            player.angle -= 10; break;
+                        case SDLK_D:
+                            player.angle += 10; break;
+                        default:
+                            break;
+                    } 
             }
         }
 
@@ -177,10 +204,10 @@ int main() {
 
         DrawScene(surface);
         DrawPlayer(surface, player);
-        //double distance = GetWallDistance(player, player.angle, surface);
+        double distance = GetWallDistance(player, player.angle, surface);
         //printf("DISTANCE: %f\n", distance);
         
-        DrawFOV(surface, player);
+        //DrawFOV(surface, player);
 
         SDL_UpdateWindowSurface(window);
         SDL_Delay(100);
