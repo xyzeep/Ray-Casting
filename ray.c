@@ -124,8 +124,8 @@ double GetWallDistance(Player player, double angle, SDL_Surface* surface) {
             ray_y += sin(angle) * RAY_STEP;
         }
 
-        SDL_Rect ray_point = {ray_x, ray_y, 5, 2};
-        SDL_FillSurfaceRect(surface, &ray_point, GREEN);
+        //SDL_Rect ray_point = {ray_x, ray_y, 5, 2};
+        //SDL_FillSurfaceRect(surface, &ray_point, GREEN);
 
     }
 
@@ -179,12 +179,12 @@ int main() {
                 case SDL_EVENT_KEY_DOWN:
                     switch (event.key.key){
                         case SDLK_W:
-                            printf("playerX and playerY: %f, %f\n", player.x, player.y);
-                            printf("angle: %f\n", player.angle);
-                            player.x += sin(player.angle) * 10;
-                            //player.y -= sin(-player.angle) * 10;
+                            player.x += cos(player.angle*DEG2RAD) * 10;
+                            player.y += sin(player.angle*DEG2RAD) * 10;
                             break;
                         case SDLK_S:
+                            player.x -= cos(player.angle*DEG2RAD) * 10;
+                            player.y -= sin(player.angle*DEG2RAD) * 10;
                             break;
                         case SDLK_A:
                             player.angle -= 10; break;
@@ -202,12 +202,12 @@ int main() {
         
         // printf("SCENE: %ix%i\n", SCENE_WIDTH, SCENE_HEIGHT);
 
-        DrawScene(surface);
-        DrawPlayer(surface, player);
+        //DrawScene(surface);
+        //DrawPlayer(surface, player);
         double distance = GetWallDistance(player, player.angle, surface);
         //printf("DISTANCE: %f\n", distance);
         
-        //DrawFOV(surface, player);
+        DrawFOV(surface, player);
 
         SDL_UpdateWindowSurface(window);
         SDL_Delay(100);
