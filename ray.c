@@ -71,10 +71,17 @@ void DrawScene(SDL_Surface* surface){
         for(int j = 0; j < MAP_ROWS; j++){
             SDL_Rect cell = {i * CELL_SIZE + 5, j * CELL_SIZE + 5, CELL_SIZE - 5, CELL_SIZE - 5};
             if (map[j][i] != 0) {
-                SDL_FillSurfaceRect(surface, &cell, RED);
+                switch(map[j][i]) {
+                    case 1:  wall_color = RED;  break; //red
+                    case 2:  wall_color = GREEN;  break; //green
+                    case 3:  wall_color = BLUE;   break; //blue
+                    case 4:  wall_color = WHITE;  break; //white
+                    default: wall_color = YELLOW; break; //yellow
+                }
+                SDL_FillSurfaceRect(surface, &cell, wall_color);
             }
             else {
-                SDL_FillSurfaceRect(surface, &cell, WHITE);
+                SDL_FillSurfaceRect(surface, &cell, BLACK);
             }
         }
     }
@@ -202,8 +209,12 @@ int main() {
     SDL_Init(SDL_INIT_VIDEO);
     SDL_Window *window = SDL_CreateWindow("Ray Casting", WIDTH, HEIGHT, 0);
     SDL_Surface *surface = SDL_GetWindowSurface(window);
-    
+    SDL_HideCursor();
+    SDL_SetWindowMouseGrab(window, true);
+    SDL_SetWindowRelativeMouseMode(window, true);
 
+    float xrel, yrel;
+    bool mouse_lock = true;
     int running = 1;
     while (running) {
         SDL_Event event;
@@ -212,22 +223,48 @@ int main() {
                 case SDL_EVENT_QUIT:
                     running = 0;
                     break;
+                case SDL_EVENT_MOUSE_MOTION:
+                    if (!mouse_lock) {
+                        break;
+                    }
+                    if (event.motion.xrel > 0) {
+                        player.angle += 1;
+                    } else if (event.motion.xrel < 0) {
+                        player.angle -= 1; break;
+                    }
+                    break;
                 case SDL_EVENT_KEY_DOWN:
                     switch (event.key.key){
                         case SDLK_W:
-                            player.x += cos(player.angle*DEG2RAD) * 10;
-                            player.y += sin(player.angle*DEG2RAD) * 10;
+                            player.x += cos(player.angle*DEG2RAD) * 2;
+                            player.y += sin(player.angle*DEG2RAD) * 2;
                             break;
                         case SDLK_S:
-                            player.x -= cos(player.angle*DEG2RAD) * 10;
-                            player.y -= sin(player.angle*DEG2RAD) * 10;
+                            player.x -= cos(player.angle*DEG2RAD) * 2;
+                            player.y -= sin(player.angle*DEG2RAD) * 2;
                             break;
                         case SDLK_A:
-                            player.angle -= 10; break;
+                            player.x -= cos((90 + player.angle)*DEG2RAD) * 2;
+                            player.y -= sin((90 + player.angle)*DEG2RAD) * 2;
+                            break;
                         case SDLK_D:
-                            player.angle += 10; break;
+                            player.x += cos((90 + player.angle)*DEG2RAD) * 2;
+                            player.y += sin((90 + player.angle)*DEG2RAD) * 2;
+                            break;
                         case SDLK_M:
                             mode = mode == MODE_2D? MODE_3D: MODE_2D;
+                            break;
+                        case SDLK_LCTRL:
+                            if (mouse_lock) {
+                                SDL_ShowCursor();
+                                SDL_SetWindowRelativeMouseMode(window, false);
+                                SDL_SetWindowMouseGrab(window, false);
+                            } else {
+                                SDL_HideCursor();
+                                SDL_SetWindowRelativeMouseMode(window, true);
+                                SDL_SetWindowMouseGrab(window, true);
+                            }
+                            mouse_lock = !mouse_lock;
                             break;
                         default:
                             break;
