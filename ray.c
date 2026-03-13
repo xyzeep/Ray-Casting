@@ -14,7 +14,7 @@
 
 #define MAP_ROWS 24
 #define MAP_COLS 24
-#define CELL_SIZE 50
+#define CELL_SIZE 30
 #define RAYS_COLOR 0xff13f4cb
 
 #define DEG2RAD M_PI/180.0
@@ -24,9 +24,13 @@
 #define SCENE_WIDTH (MAP_COLS*CELL_SIZE)
 #define SCENE_HEIGHT (MAP_ROWS*CELL_SIZE)
 
-#define RAY_STEP 10
+#define RAY_STEP 0.5
 #define POV 80
 
+#define MODE_2D 0
+#define MODE_3D 1
+
+int mode = MODE_3D;
 
 int map[MAP_ROWS][MAP_COLS] = {
   {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
@@ -82,6 +86,33 @@ void DrawPlayer(SDL_Surface* surface, Player player) {
 }
 
 
+void DrawRays2D(SDL_Surface* surface, Player player) {
+    double angle = player.angle;
+    int cell_x, cell_y;
+    for(double i = angle - POV/2; i < angle +  POV/2; i += 1) {
+        bool wall_detected = false;
+        double ray_x = player.x;
+        double ray_y = player.y;
+
+        while (!wall_detected) {
+            if (ray_x > SCENE_WIDTH || ray_y > SCENE_HEIGHT){
+            }
+            cell_x = ray_x / CELL_SIZE;
+            cell_y = ray_y / CELL_SIZE;
+            if (map[cell_y][cell_x] != 0) {
+                wall_detected = true;
+                continue;
+            }
+            ray_x += cos(i*DEG2RAD) * RAY_STEP; 
+            ray_y += sin(i*DEG2RAD) * RAY_STEP;
+
+            SDL_Rect point = {ray_x, ray_y, 1, 1};
+            SDL_FillSurfaceRect(surface, &point, GREEN);
+        }
+    }
+
+}
+
 double GetWallDistance(Player player, double angle, SDL_Surface* surface) {
     
     angle *= DEG2RAD;
@@ -109,23 +140,26 @@ double GetWallDistance(Player player, double angle, SDL_Surface* surface) {
 
         if (map[cell_y][cell_x] != 0) {
             wall_detected = true;
-
-        switch(map[cell_x][cell_y]) {
-            case 1:  wall_color = RED;  break; //red
-            case 2:  wall_color = GREEN;  break; //green
-            case 3:  wall_color = BLUE;   break; //blue
-            case 4:  wall_color = WHITE;  break; //white
-            default: wall_color = YELLOW; break; //yellow
-      }
+        
+            switch(map[cell_x][cell_y]) {
+                case 1:  wall_color = RED;  break; //red
+                case 2:  wall_color = GREEN;  break; //green
+                case 3:  wall_color = BLUE;   break; //blue
+                case 4:  wall_color = WHITE;  break; //white
+                default: wall_color = YELLOW; break; //yellow
+            }
             return sqrt(pow(ray_x - player.x, 2) + pow(ray_y - player.y, 2));
         }
         else {
             ray_x += cos(angle) * RAY_STEP; 
             ray_y += sin(angle) * RAY_STEP;
+            if (mode == MODE_2D) {
+                SDL_Rect ray_point = {ray_x, ray_y, 5, 2};
+                SDL_FillSurfaceRect(surface, &ray_point, GREEN);
+            }
+
         }
 
-        //SDL_Rect ray_point = {ray_x, ray_y, 5, 2};
-        //SDL_FillSurfaceRect(surface, &ray_point, GREEN);
 
     }
 
@@ -137,6 +171,8 @@ void DrawLine(SDL_Surface* surface, double x, double height) {
     SDL_Rect line = {x, HEIGHT/2 - height/2, 10, height};
     SDL_FillSurfaceRect(surface, &line, wall_color);
 }
+
+
 
 void DrawFOV(SDL_Surface* surface, Player player){
     
@@ -160,7 +196,7 @@ void DrawFOV(SDL_Surface* surface, Player player){
 
 Player player;
 
-Player player = {500, 600, 0};
+Player player = {19*CELL_SIZE, 19*CELL_SIZE, 180};
 int main() {
 
     SDL_Init(SDL_INIT_VIDEO);
@@ -190,27 +226,28 @@ int main() {
                             player.angle -= 10; break;
                         case SDLK_D:
                             player.angle += 10; break;
+                        case SDLK_M:
+                            mode = mode == MODE_2D? MODE_3D: MODE_2D;
+                            break;
                         default:
                             break;
                     } 
             }
         }
 
-
         SDL_Rect rect = {0, 0, WIDTH, HEIGHT};
         SDL_FillSurfaceRect(surface, &rect, BLACK);
         
-        // printf("SCENE: %ix%i\n", SCENE_WIDTH, SCENE_HEIGHT);
-
-        //DrawScene(surface);
-        //DrawPlayer(surface, player);
-        double distance = GetWallDistance(player, player.angle, surface);
-        //printf("DISTANCE: %f\n", distance);
-        
-        DrawFOV(surface, player);
+        if (mode == MODE_2D){
+            DrawScene(surface);
+            DrawPlayer(surface, player);
+            DrawRays2D(surface, player);
+        } else if (mode == MODE_3D) {
+            DrawFOV(surface, player);
+        }
 
         SDL_UpdateWindowSurface(window);
-        SDL_Delay(100);
+        SDL_Delay(10);
     }
 
     return 0;
