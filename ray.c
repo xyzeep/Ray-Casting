@@ -23,7 +23,9 @@
 #define CELL_HEIGHT (HEIGHT/MAP_COLS)
 #define PLAYER_SIZE 10
 #define RAY_STEP 0.5
-#define POV 80
+#define FOV 90
+
+#define PLAYER_SPEED 1.5
 #define INIT_CELL_SIZE 24
 #define MODE_2D 0
 #define MODE_3D 1
@@ -101,7 +103,7 @@ void DrawPlayer(SDL_Surface* surface, Player player) {
 void DrawRays2D(SDL_Surface* surface, Player player) {
     double angle = player.angle;
     int cell_x, cell_y;
-    for(double i = angle - POV/2; i < angle +  POV/2; i += 1) {
+    for (double i = angle - FOV/2; i < angle + FOV/2; i += 1) {
         bool wall_detected = false;
         double ray_x = player.x;
         double ray_y = player.y;
@@ -192,11 +194,11 @@ void DrawLine(SDL_Surface* surface, double x, double height) {
 }
 
 void ZoomScene(float y, Player* player) {
-    if (y < 0){
+    if (y < 0 && CELL_SIZE > 14){
         player->x = player->x/CELL_SIZE * (CELL_SIZE - ZOOM_FACTOR);
         player->y = player->y/CELL_SIZE * (CELL_SIZE - ZOOM_FACTOR);
         CELL_SIZE -= ZOOM_FACTOR;
-    } else if (y > 0) {
+    } else if (y > 0 && CELL_SIZE < 74) {
         player->x = player->x/CELL_SIZE * (CELL_SIZE + ZOOM_FACTOR);
         player->y = player->y/CELL_SIZE * (CELL_SIZE + ZOOM_FACTOR);
         CELL_SIZE += ZOOM_FACTOR;
@@ -209,12 +211,13 @@ void DrawFOV(SDL_Surface* surface, Player player){
     double angle = player.angle;
 
     // for each angle on the field of view
-    for(double i = angle - POV/2; i < angle + POV/2; i++){
+    for(double i = angle - FOV/2; i < angle + FOV/2; i++){
         double distance = GetWallDistance(player, i, surface);
 
         if (distance > 0){
             //printf("for angle %f, distance: %f\n", i, distance);
-            double half_len = 50000/distance;
+            double d = HEIGHT/(2 * tanf((FOV*DEG2RAD)/2));  // projection constant
+            double half_len = (CELL_SIZE * d) / distance;
             double x = WIDTH/2 - (angle - i) * 12;
 
             DrawLine(surface, x, half_len);
@@ -257,25 +260,28 @@ int main() {
                     }
                     break;
                 case SDL_EVENT_MOUSE_WHEEL:
-                    ZoomScene(event.wheel.y, &player);
+                    if (mode == MODE_2D)
+                    {
+                        ZoomScene(event.wheel.y, &player);
+                    }
                     break;
                 case SDL_EVENT_KEY_DOWN:
                     switch (event.key.key){
                         case SDLK_W:
-                            player.x += cos(player.angle*DEG2RAD) * 2;
-                            player.y += sin(player.angle*DEG2RAD) * 2;
+                            player.x += cos(player.angle*DEG2RAD) * PLAYER_SPEED;
+                            player.y += sin(player.angle*DEG2RAD) * PLAYER_SPEED;
                             break;
                         case SDLK_S:
-                            player.x -= cos(player.angle*DEG2RAD) * 2;
-                            player.y -= sin(player.angle*DEG2RAD) * 2;
+                            player.x -= cos(player.angle*DEG2RAD) * PLAYER_SPEED;
+                            player.y -= sin(player.angle*DEG2RAD) * PLAYER_SPEED;
                             break;
                         case SDLK_A:
-                            player.x -= cos((90 + player.angle)*DEG2RAD) * 2;
-                            player.y -= sin((90 + player.angle)*DEG2RAD) * 2;
+                            player.x -= cos((90 + player.angle)*DEG2RAD) * PLAYER_SPEED;
+                            player.y -= sin((90 + player.angle)*DEG2RAD) * PLAYER_SPEED;
                             break;
                         case SDLK_D:
-                            player.x += cos((90 + player.angle)*DEG2RAD) * 2;
-                            player.y += sin((90 + player.angle)*DEG2RAD) * 2;
+                            player.x += cos((90 + player.angle)*DEG2RAD) * PLAYER_SPEED;
+                            player.y += sin((90 + player.angle)*DEG2RAD) * PLAYER_SPEED;
                             break;
                         case SDLK_M:
                             mode = mode == MODE_2D? MODE_3D: MODE_2D;
