@@ -71,6 +71,29 @@ typedef struct {
 
 uint32_t wall_color;
 
+void MovePlayer(Player* player, SDL_Keycode key) {
+    switch (key){
+        case SDLK_W:
+            player->x += cos(player->angle*DEG2RAD) * PLAYER_SPEED;
+            player->y += sin(player->angle*DEG2RAD) * PLAYER_SPEED;
+            break;
+        case SDLK_S:
+            player->x -= cos(player->angle*DEG2RAD) * PLAYER_SPEED;
+            player->y -= sin(player->angle*DEG2RAD) * PLAYER_SPEED;
+            break;
+        case SDLK_A:
+            player->x -= cos((90 + player->angle)*DEG2RAD) * PLAYER_SPEED;
+            player->y -= sin((90 + player->angle)*DEG2RAD) * PLAYER_SPEED;
+            break;
+        case SDLK_D:
+            player->x += cos((90 + player->angle)*DEG2RAD) * PLAYER_SPEED;
+            player->y += sin((90 + player->angle)*DEG2RAD) * PLAYER_SPEED;
+            break;
+        default:
+            break;
+    }
+}
+
 void DrawScene(SDL_Surface* surface, Player player){
     for(int i = 0; i < MAP_COLS; i++) {
         for(int j = 0; j < MAP_ROWS; j++){
@@ -268,20 +291,10 @@ int main() {
                 case SDL_EVENT_KEY_DOWN:
                     switch (event.key.key){
                         case SDLK_W:
-                            player.x += cos(player.angle*DEG2RAD) * PLAYER_SPEED;
-                            player.y += sin(player.angle*DEG2RAD) * PLAYER_SPEED;
-                            break;
                         case SDLK_S:
-                            player.x -= cos(player.angle*DEG2RAD) * PLAYER_SPEED;
-                            player.y -= sin(player.angle*DEG2RAD) * PLAYER_SPEED;
-                            break;
                         case SDLK_A:
-                            player.x -= cos((90 + player.angle)*DEG2RAD) * PLAYER_SPEED;
-                            player.y -= sin((90 + player.angle)*DEG2RAD) * PLAYER_SPEED;
-                            break;
                         case SDLK_D:
-                            player.x += cos((90 + player.angle)*DEG2RAD) * PLAYER_SPEED;
-                            player.y += sin((90 + player.angle)*DEG2RAD) * PLAYER_SPEED;
+                            MovePlayer(&player, event.key.key);
                             break;
                         case SDLK_M:
                             mode = mode == MODE_2D? MODE_3D: MODE_2D;
