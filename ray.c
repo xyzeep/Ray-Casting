@@ -15,14 +15,15 @@
 #define ZOOM_FACTOR 10
 #define MAP_ROWS 24
 #define MAP_COLS 24
-#define RAYS_COLOR 0xff13f4cb
+#define RAYS_COLOR 0xffe0fca4
 
 #define DEG2RAD M_PI/180.0
 
 #define CELL_WIDTH (WIDTH/MAP_ROWS)
 #define CELL_HEIGHT (HEIGHT/MAP_COLS)
-#define PLAYER_SIZE 10
-#define RAY_STEP 0.5
+#define PLAYER_SIZE 1
+#define RAY_STEP 2
+#define FOV_STEP 2
 #define FOV 90
 
 #define PLAYER_SPEED 1.5
@@ -71,27 +72,43 @@ typedef struct {
 
 uint32_t wall_color;
 
+bool CheckCollision(double x, double y){
+    int cell_x = x/CELL_SIZE;
+    int cell_y = y/CELL_SIZE;
+    if (map[cell_y][cell_x] != 0) {
+        printf("COLLIDED");
+        return true;
+    }
+    return false;
+}
+
 void MovePlayer(Player* player, SDL_Keycode key) {
+    double new_x, new_y;
     switch (key){
         case SDLK_W:
-            player->x += cos(player->angle*DEG2RAD) * PLAYER_SPEED;
-            player->y += sin(player->angle*DEG2RAD) * PLAYER_SPEED;
+            new_x = player->x + cos(player->angle*DEG2RAD) * PLAYER_SPEED;
+            new_y = player->y + sin(player->angle*DEG2RAD) * PLAYER_SPEED;
             break;
         case SDLK_S:
-            player->x -= cos(player->angle*DEG2RAD) * PLAYER_SPEED;
-            player->y -= sin(player->angle*DEG2RAD) * PLAYER_SPEED;
+            new_x = player->x - cos(player->angle*DEG2RAD) * PLAYER_SPEED;
+            new_y = player->y - sin(player->angle*DEG2RAD) * PLAYER_SPEED;
             break;
         case SDLK_A:
-            player->x -= cos((90 + player->angle)*DEG2RAD) * PLAYER_SPEED;
-            player->y -= sin((90 + player->angle)*DEG2RAD) * PLAYER_SPEED;
+            new_x = player->x - cos((90 + player->angle)*DEG2RAD) * PLAYER_SPEED;
+            new_y = player->y - sin((90 + player->angle)*DEG2RAD) * PLAYER_SPEED;
             break;
         case SDLK_D:
-            player->x += cos((90 + player->angle)*DEG2RAD) * PLAYER_SPEED;
-            player->y += sin((90 + player->angle)*DEG2RAD) * PLAYER_SPEED;
+            new_x = player->x + cos((90 + player->angle)*DEG2RAD) * PLAYER_SPEED;
+            new_y = player->y + sin((90 + player->angle)*DEG2RAD) * PLAYER_SPEED;
             break;
         default:
             break;
     }
+    if (!CheckCollision(new_x, new_y)) {
+        player->x = new_x;
+        player->y = new_y;
+    }
+    return;
 }
 
 void DrawScene(SDL_Surface* surface, Player player){
@@ -126,7 +143,7 @@ void DrawPlayer(SDL_Surface* surface, Player player) {
 void DrawRays2D(SDL_Surface* surface, Player player) {
     double angle = player.angle;
     int cell_x, cell_y;
-    for (double i = angle - FOV/2; i < angle + FOV/2; i += 1) {
+    for (double i = angle - FOV/2; i < angle + FOV/2; i += FOV_STEP) {
         bool wall_detected = false;
         double ray_x = player.x;
         double ray_y = player.y;
@@ -151,7 +168,7 @@ void DrawRays2D(SDL_Surface* surface, Player player) {
 
 
             SDL_Rect point = {ray_screen_x, ray_screen_y, 1, 1};
-            SDL_FillSurfaceRect(surface, &point, GREEN);
+            SDL_FillSurfaceRect(surface, &point, RAYS_COLOR);
         }
     }
 
