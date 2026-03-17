@@ -37,9 +37,9 @@
 
 
 int g_mode = MODE_3D; // MODE (2D/3D)
-int CELL_SIZE = INIT_CELL_SIZE; // Initial cell size 
-double SCENE_WIDTH = MAP_COLS * INIT_CELL_SIZE;		// map width
-double SCENE_HEIGHT = MAP_ROWS * INIT_CELL_SIZE;	// map height
+int g_cell_size = INIT_CELL_SIZE; // Initial cell size 
+const double SCENE_WIDTH = MAP_COLS * INIT_CELL_SIZE;		// map width
+const double SCENE_HEIGHT = MAP_ROWS * INIT_CELL_SIZE;	// map height
 uint32_t wall_color;
 
 
@@ -74,9 +74,9 @@ int map[MAP_ROWS][MAP_COLS] = {
   {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}
 };
 
-bool CheckCollision(double x, double y){
-    int cell_x = x/CELL_SIZE;
-    int cell_y = y/CELL_SIZE;
+bool check_collision(double x, double y){
+    int cell_x = x/g_cell_size;
+    int cell_y = y/g_cell_size;
     if (map[cell_y][cell_x] != 0) {
         return true;
     }
@@ -84,7 +84,7 @@ bool CheckCollision(double x, double y){
 }
 
 
-void MoveMouse(double x, Player* player) {
+void move_mouse(double x, Player* player) {
     if (x > 0){
         player->angle += MOUSE_SENS;
     } else if (x < 0) {
@@ -106,9 +106,11 @@ void toggle_mouse(SDL_Window* window, bool* mouse_locked) {
 	*mouse_locked = !*mouse_locked;
 }
 
+void toggle_mode(){
+}
 
 
-void MovePlayer(Player* player, SDL_Keycode key) {
+void move_player(Player* player, SDL_Keycode key) {
     double new_x, new_y;
     switch (key){
         case SDLK_W:
@@ -130,19 +132,19 @@ void MovePlayer(Player* player, SDL_Keycode key) {
         default:
             break;
     }
-    if (!CheckCollision(new_x, new_y)) {
+    if (!check_collision(new_x, new_y)) {
         player->x = new_x;
         player->y = new_y;
     }
     return;
 }
 
-void DrawScene(SDL_Surface* surface, Player player){
+void draw_scene(SDL_Surface* surface, Player player){
     for(int i = 0; i < MAP_COLS; i++) {
         for(int j = 0; j < MAP_ROWS; j++){
-            double cell_screen_x = (i * CELL_SIZE) - player.x + player.screen_x;
-            double cell_screen_y = (j * CELL_SIZE) - player.y + player.screen_y;
-            SDL_Rect cell = {cell_screen_x +  5,  cell_screen_y + 5, CELL_SIZE - 5, CELL_SIZE - 5};
+            double cell_screen_x = (i * g_cell_size) - player.x + player.screen_x;
+            double cell_screen_y = (j * g_cell_size) - player.y + player.screen_y;
+            SDL_Rect cell = {cell_screen_x +  5,  cell_screen_y + 5, g_cell_size - 5, g_cell_size - 5};
             if (map[j][i] != 0) {
                 switch(map[j][i]) {
                     case 1:  wall_color = RED;  break; //red
@@ -160,13 +162,13 @@ void DrawScene(SDL_Surface* surface, Player player){
     }
 }
 
-void DrawPlayer(SDL_Surface* surface, Player player) {
+void draw_player(SDL_Surface* surface, Player player) {
     SDL_Rect player_rect = {player.screen_x, player.screen_y, PLAYER_SIZE, PLAYER_SIZE};
     SDL_FillSurfaceRect(surface, &player_rect, GREEN);
 }
 
 
-void DrawRays2D(SDL_Surface* surface, Player player) {
+void draw_rays_2D(SDL_Surface* surface, Player player) {
     double angle = player.angle;
     int cell_x, cell_y;
     for (double i = angle - FOV/2; i < angle + FOV/2; i += FOV_STEP) {
@@ -180,8 +182,8 @@ void DrawRays2D(SDL_Surface* surface, Player player) {
         while (!wall_detected) {
             if (ray_screen_x > SCENE_WIDTH || ray_screen_y > SCENE_HEIGHT){
             }
-            cell_x = ray_x / CELL_SIZE;
-            cell_y = ray_y / CELL_SIZE;
+            cell_x = ray_x / g_cell_size;
+            cell_y = ray_y / g_cell_size;
             if (map[cell_y][cell_x] != 0) {
                 wall_detected = true;
                 continue;
@@ -217,8 +219,8 @@ double GetWallDistance(Player player, double angle, SDL_Surface* surface) {
         }
 
         // check which cell is the ray in right now
-        cell_x = ray_x / CELL_SIZE;
-        cell_y = ray_y / CELL_SIZE;
+        cell_x = ray_x / g_cell_size;
+        cell_y = ray_y / g_cell_size;
 
         if (map[cell_y][cell_x] != 0) {
             wall_detected = true;
@@ -244,26 +246,26 @@ double GetWallDistance(Player player, double angle, SDL_Surface* surface) {
     return -1;
 }
 
-void DrawLine(SDL_Surface* surface, double x, double height) {
+void draw_line(SDL_Surface* surface, double x, double height) {
     SDL_Rect line = {x, HEIGHT/2 - height/2, WALL_WIDTH, height};
     SDL_FillSurfaceRect(surface, &line, wall_color);
 }
 
-void ZoomScene(float y, Player* player) {
-    if (y < 0 && CELL_SIZE > 14){
-        player->x = player->x/CELL_SIZE * (CELL_SIZE - ZOOM_FACTOR);
-        player->y = player->y/CELL_SIZE * (CELL_SIZE - ZOOM_FACTOR);
-        CELL_SIZE -= ZOOM_FACTOR;
-    } else if (y > 0 && CELL_SIZE < 74) {
-        player->x = player->x/CELL_SIZE * (CELL_SIZE + ZOOM_FACTOR);
-        player->y = player->y/CELL_SIZE * (CELL_SIZE + ZOOM_FACTOR);
-        CELL_SIZE += ZOOM_FACTOR;
+void zoom_scene(float y, Player* player) {
+    if (y < 0 && g_cell_size > 14){
+        player->x = player->x/g_cell_size * (g_cell_size - ZOOM_FACTOR);
+        player->y = player->y/g_cell_size * (g_cell_size - ZOOM_FACTOR);
+        g_cell_size -= ZOOM_FACTOR;
+    } else if (y > 0 && g_cell_size < 74) {
+        player->x = player->x/g_cell_size * (g_cell_size + ZOOM_FACTOR);
+        player->y = player->y/g_cell_size * (g_cell_size + ZOOM_FACTOR);
+        g_cell_size += ZOOM_FACTOR;
     }
 }
 
 
 
-void DrawFOV(SDL_Surface* surface, Player player){
+void draw_FOV(SDL_Surface* surface, Player player){
     
     double angle = player.angle;
 
@@ -274,18 +276,16 @@ void DrawFOV(SDL_Surface* surface, Player player){
         if (distance > 0){
             //printf("for angle %f, distance: %f\n", i, distance);
             double d = HEIGHT/(2 * tanf((FOV*DEG2RAD)/2));  // projection constant
-            double half_len = (CELL_SIZE * d) / distance;
+            double half_len = (g_cell_size * d) / distance;
             double x = WIDTH/2 - (angle - i) * 12;
 
-            DrawLine(surface, x, half_len);
+            draw_line(surface, x, half_len);
         }
 
     }
 }
 
-Player player;
 
-Player player = {19*INIT_CELL_SIZE, 19*INIT_CELL_SIZE, 180, WIDTH/2, HEIGHT/2};
 int main() {
 
     SDL_Init(SDL_INIT_VIDEO);
@@ -294,6 +294,8 @@ int main() {
     SDL_HideCursor();
     SDL_SetWindowMouseGrab(window, true);
     SDL_SetWindowRelativeMouseMode(window, true);
+
+	Player player = {19*INIT_CELL_SIZE, 19*INIT_CELL_SIZE, 180, WIDTH/2, HEIGHT/2};
 
     float xrel, yrel;
     bool mouse_locked = true;
@@ -307,13 +309,13 @@ int main() {
                     break;
                 case SDL_EVENT_MOUSE_MOTION:
                     if (mouse_locked) {
-                        MoveMouse(event.motion.xrel, &player);
+                        move_mouse(event.motion.xrel, &player);
                     }
                     break;
                 case SDL_EVENT_MOUSE_WHEEL:
                     if (g_mode == MODE_2D)
                     {
-                        ZoomScene(event.wheel.y, &player);
+                        zoom_scene(event.wheel.y, &player);
                     }
                     break;
                 case SDL_EVENT_KEY_DOWN:
@@ -322,7 +324,7 @@ int main() {
                         case SDLK_S:
                         case SDLK_A:
                         case SDLK_D:
-                            MovePlayer(&player, event.key.key);
+                            move_player(&player, event.key.key);
                             break;
                         case SDLK_M:
                           	g_mode = g_mode == MODE_2D? MODE_3D: MODE_2D;
@@ -340,11 +342,11 @@ int main() {
         SDL_FillSurfaceRect(surface, &rect, GRAY);
         
         if (g_mode == MODE_2D){
-            DrawScene(surface, player);
-            DrawPlayer(surface, player);
-            DrawRays2D(surface, player);
+            draw_scene(surface, player);
+            draw_player(surface, player);
+            draw_rays_2D(surface, player);
         } else if (g_mode == MODE_3D) {
-            DrawFOV(surface, player);
+            draw_FOV(surface, player);
         }
 
         SDL_UpdateWindowSurface(window);
