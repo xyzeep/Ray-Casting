@@ -5,6 +5,7 @@
 #define RED 0xffff0000
 #define WHITE 0xffffffff
 #define BLACK 0x00000000
+#define GRAY 0xff595959
 #define GREEN 0xff00ff00
 #define BLUE 0xff0000ff
 #define YELLOW 0xffffff00
@@ -22,9 +23,10 @@
 #define CELL_WIDTH (WIDTH/MAP_ROWS)
 #define CELL_HEIGHT (HEIGHT/MAP_COLS)
 #define PLAYER_SIZE 1
-#define RAY_STEP 2
-#define FOV_STEP 2
-#define FOV 90
+#define RAY_STEP 0.5
+#define FOV_STEP 1
+#define FOV 98
+#define WALL_WIDTH 10
 
 #define PLAYER_SPEED 1.5
 #define INIT_CELL_SIZE 24
@@ -82,6 +84,8 @@ bool CheckCollision(double x, double y){
     return false;
 }
 
+void MoveMouse() {
+}
 void MovePlayer(Player* player, SDL_Keycode key) {
     double new_x, new_y;
     switch (key){
@@ -122,8 +126,8 @@ void DrawScene(SDL_Surface* surface, Player player){
                     case 1:  wall_color = RED;  break; //red
                     case 2:  wall_color = GREEN;  break; //green
                     case 3:  wall_color = BLUE;   break; //blue
-                    case 4:  wall_color = WHITE;  break; //white
-                    default: wall_color = YELLOW; break; //yellow
+                    case 4:  wall_color = YELLOW;  break; //white
+                    default: wall_color = WHITE; break; //yellow
                 }
                 SDL_FillSurfaceRect(surface, &cell, wall_color);
             }
@@ -202,12 +206,12 @@ double GetWallDistance(Player player, double angle, SDL_Surface* surface) {
         if (map[cell_y][cell_x] != 0) {
             wall_detected = true;
         
-            switch(map[cell_x][cell_y]) {
+            switch(map[cell_y][cell_x]) {
                 case 1:  wall_color = RED;  break; //red
                 case 2:  wall_color = GREEN;  break; //green
                 case 3:  wall_color = BLUE;   break; //blue
-                case 4:  wall_color = WHITE;  break; //white
-                default: wall_color = YELLOW; break; //yellow
+                case 4:  wall_color = YELLOW;  break; //white
+                default: wall_color = WHITE; break; //yellow
             }
             return sqrt(pow(ray_x - player.x, 2) + pow(ray_y - player.y, 2));
         }
@@ -229,7 +233,7 @@ double GetWallDistance(Player player, double angle, SDL_Surface* surface) {
 }
 
 void DrawLine(SDL_Surface* surface, double x, double height) {
-    SDL_Rect line = {x, HEIGHT/2 - height/2, 10, height};
+    SDL_Rect line = {x, HEIGHT/2 - height/2, WALL_WIDTH, height};
     SDL_FillSurfaceRect(surface, &line, wall_color);
 }
 
@@ -245,6 +249,8 @@ void ZoomScene(float y, Player* player) {
     }
     printf("CELL_SIZE: %d\n", CELL_SIZE);
 }
+
+
 
 void DrawFOV(SDL_Surface* surface, Player player){
     
@@ -265,7 +271,6 @@ void DrawFOV(SDL_Surface* surface, Player player){
 
     }
 }
-
 
 Player player;
 
@@ -294,9 +299,9 @@ int main() {
                         break;
                     }
                     if (event.motion.xrel > 0) {
-                        player.angle += 1;
+                        player.angle += 1.5;
                     } else if (event.motion.xrel < 0) {
-                        player.angle -= 1; break;
+                        player.angle -= 1.5; break;
                     }
                     break;
                 case SDL_EVENT_MOUSE_WHEEL:
@@ -335,7 +340,7 @@ int main() {
         }
 
         SDL_Rect rect = {0, 0, WIDTH, HEIGHT};
-        SDL_FillSurfaceRect(surface, &rect, BLACK);
+        SDL_FillSurfaceRect(surface, &rect, GRAY);
         
         if (mode == MODE_2D){
             DrawScene(surface, player);
