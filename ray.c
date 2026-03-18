@@ -24,7 +24,7 @@
 #define MOUSE_SENS 1
 #define PLAYER_SIZE 1
 #define PLAYER_SPEED 1.5
-#define RAY_STEP 1
+#define RAY_STEP 0.5
 #define FOV_STEP 0.5
 #define FOV 98
 #define ZOOM_FACTOR 10
@@ -37,7 +37,6 @@
 #define MODE_2D 0
 #define MODE_3D 1
 
-
 int g_mode = MODE_3D; // MODE (2D/3D)
 int g_cell_size = INIT_CELL_SIZE; // Initial cell size 
 const double SCENE_WIDTH = MAP_COLS * INIT_CELL_SIZE;		// map width
@@ -48,6 +47,8 @@ uint32_t g_wall_color;
 typedef struct {
 	float x, y, angle, screen_x, screen_y;
 } Player;
+
+
 
 int map[MAP_ROWS][MAP_COLS] = {
 	{1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
@@ -110,6 +111,14 @@ void toggle_mouse(SDL_Window* window, bool* mouse_locked) {
 
 
 void toggle_mode(Player* player){
+    // reset the player's x and y coordinates, and cell_size for 3D mode
+    if (g_mode == MODE_2D){
+        player->x /= g_cell_size;
+        player->y /= g_cell_size;
+        g_cell_size = INIT_CELL_SIZE;
+        player->x *= g_cell_size;
+        player->y *= g_cell_size;
+    }
 	g_mode = g_mode == MODE_2D? MODE_3D: MODE_2D;
 }
 
@@ -199,7 +208,6 @@ void draw_rays_2D(SDL_Surface* surface, Player player) {
 			ray_x += cos(i*DEG2RAD) * RAY_STEP; 
 			ray_y += sin(i*DEG2RAD) * RAY_STEP;
 
-
 			SDL_Rect point = {ray_screen_x, ray_screen_y, 1, 1};
 			SDL_FillSurfaceRect(surface, &point, RAYS_COLOR);
 		}
@@ -207,7 +215,7 @@ void draw_rays_2D(SDL_Surface* surface, Player player) {
 }
 
 
-double GetWallDistance(Player player, double angle, SDL_Surface* surface) {
+double get_wall_distance(Player player, double angle, SDL_Surface* surface) {
 
 	angle *= DEG2RAD;
 	// starting coors of ray
@@ -272,11 +280,10 @@ void draw_FOV(SDL_Surface* surface, Player player){
 	double angle = player.angle;
 	// for each angle on the field of view
 	for(double i = angle - FOV/2; i < angle + FOV/2; i+= FOV_STEP){
-		double distance = GetWallDistance(player, i, surface);
+		double distance = get_wall_distance(player, i, surface);
 		if (distance > 0){
-			//printf("for angle %f, distance: %f\n", i, distance);
 			double d = HEIGHT/(2 * tanf((FOV*DEG2RAD)/2));  // projection constant
-			double half_len = (g_cell_size* d) / distance;
+			double half_len = (g_cell_size* d) / distance + 10;
 			double x = WIDTH/2 - (angle - i) * PIXEL_PER_DEGREE;
 			draw_line(surface, x, half_len);
 		}
