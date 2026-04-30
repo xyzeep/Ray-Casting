@@ -4,7 +4,7 @@ This is a simple implementation of 2D and 3D ray casting engine written in C usi
 
 ## Demo
 
-<img src="demo.gif" width = 300>
+<img src="demo.gif" width = 600>
 
 ## Features
 
